@@ -18,7 +18,14 @@ layout: minimal
     </a>
     </div>
     <div class="service-title-section mb-2">
-       <h1 class="post-title lh-sm">{{ page.title }}</h1>
+      <div class="head-title mb-2">
+        <h1 class="post-title">{{ page.title }}</h1>
+      </div>
+      {% if page.subtitle %}
+        <div class="head-subtitle mb-2">
+          <h2 class="post-subtitle">{{ page.subtitle }}</h2>
+        </div>
+      {% endif %}
     </div>
       <div class="section mb-2">
         {% if infos.size>0 %}
