@@ -23,9 +23,9 @@ module Jekyll
 
     def render(context)
       actor_did = "did:plc:rtnecm24l37p42guu4wwwwqq"
-      # On demande un peu plus d'éléments à l'API que la limite voulue pour compenser les réponses (replies) ignorées
+      # On demande un peu plus d'éléments à l'API que la limite voulue pour compenser d'éventuels filtres
       fetch_limit = [@limit * 3, 100].min
-      url = "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=#{actor_did}&limit=#{fetch_limit}"
+      url = "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=#{actor_did}&limit=#{fetch_limit}&filter=posts_no_replies"
       
       ActuFeedTag.cache_data ||= {}
       return ActuFeedTag.cache_data[@limit] if ActuFeedTag.cache_data[@limit]
@@ -49,7 +49,7 @@ module Jekyll
         count = 0
 
         data['feed'].each do |item|
-          break if count >= @limit # Limite dynamique définie par le paramètre
+          break if count >= @limit
 
           post = item['post']
           record = post['record']
@@ -59,8 +59,12 @@ module Jekyll
 
           text = record['text'] || ""
           
-          # Nettoyage des hashtags
-          text = text.gsub(/#\w+/, '').strip
+          # Nettoyage des hashtags et des liens buff.ly bruts dans le texte
+          text = text
+            .gsub(/#\w+/, '')
+            .gsub(%r{https?://buff\.ly/\S+}, '')
+            .strip
+
           formatted_text = CGI.escapeHTML(text).split("\n\n").reject(&:empty?).map { |p| "<p class='card-text'>#{p.strip}</p>" }.join
 
           post_id = post['uri'].split('/').last
@@ -76,8 +80,10 @@ module Jekyll
             embed_type = embed['$type'] || ""
 
             # Gestion des posts composés (citation + média)
-            embed = embed['media'] if embed_type.include?("app.bsky.embed.recordWithMedia") && embed['media']
-            embed_type = embed['$type'] || ""
+            if embed_type.include?("app.bsky.embed.recordWithMedia") && embed['media']
+              embed = embed['media']
+              embed_type = embed['$type'] || ""
+            end
 
             if embed_type.include?("app.bsky.embed.external") && embed['external']
               external = embed['external']
@@ -114,7 +120,7 @@ module Jekyll
                   </div>
                   <div class="w-100 text-end mt-auto pt-3">
                     <a href="#{destination_url}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-dark text-white text-decoration-none" style="font-size: 0.875rem; font-weight: 500; padding: 0.375rem 0.75rem; border-radius: 0.25rem;">
-                      En savoir plus&nbsp;<i data-lucide="arrow-up-right"></i>  
+                      Lire l'article &nbsp;<i data-lucide="arrow-up-right"></i>  
                     </a>
                   </div>
                 </div>
